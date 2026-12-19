@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>كناشة الفوائد</title>
+<meta name="claude:search" content="كناشة لجمع الفوائد العلمية والدعوية وتصنيفها بحسب الموضوع والمصدر. يضيف المستخدم فائدة ويحدد موضوعها ومصدرها، ثم يبحث في النص أو يصفّي بالموضوع. تشبه دفتر ملاحظات أو بطاقات علمية، وفيها نسخ احتياطي واستيراد.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6b52">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#faf6ee;--card:#fffdf8;--ink:#2b2418;--mute:#7a6c55;--line:#e3d8c0;--acc:#1f6b52;--accfg:#fff;--chip:#efe6d1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--card:#211e16;--ink:#efe8d8;--mute:#a79978;--line:#3a3426;--acc:#4fb391;--accfg:#10201a;--chip:#2c2819}}
+:root[data-theme="dark"]{--bg:#17150f;--card:#211e16;--ink:#efe8d8;--mute:#a79978;--line:#3a3426;--acc:#4fb391;--accfg:#10201a;--chip:#2c2819}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Amiri","Traditional Arabic","Noto Naskh Arabic",serif;font-size:19px;line-height:1.8}
+.w{max-width:720px;margin:0 auto;padding:16px}
+h1{margin:4px 0 12px;font-size:26px;color:var(--acc)}
+input,textarea,button{font:inherit;color:inherit}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+textarea{min-height:110px;resize:vertical}
+button{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:4px 14px;cursor:pointer}
+button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}
+.row{display:flex;gap:8px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-size:16px;padding:0 12px;border-radius:99px}
+.chip.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.f p{margin:0 0 6px;white-space:pre-wrap}
+.m{color:var(--mute);font-size:15px}
+.a{display:flex;gap:6px;margin-top:6px}
+.a button{font-size:15px;padding:0 10px}
+details{margin-top:18px}
+mark{background:#e9c46a66;color:inherit;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>كناشة الفوائد</h1>
+
+<div class="box">
+<textarea id="t" placeholder="اكتب الفائدة هنا…"></textarea>
+<div class="row"><input id="top" placeholder="الموضوع (مثل: العجب، الصبر)"><input id="src" placeholder="المصدر (كتاب، صفحة)"></div>
+<div class="row"><button class="p" id="save">حفظ الفائدة</button><button id="cancel" hidden>إلغاء التعديل</button></div>
+</div>
+
+<input id="q" type="search" placeholder="ابحث في الفوائد…">
+<div class="chips" id="chips"></div>
+<div class="m" id="count"></div>
+<div id="list"></div>
+
+<details>
+<summary>نسخة احتياطية واستيراد</summary>
+<p class="m">انسخ النص وخزّنه في مكان آمن، ولصقه هنا عند الحاجة للاستيراد.</p>
+<textarea id="bk"></textarea>
+<div class="row"><button id="exp">تجهيز النسخة</button><button id="cp">نسخ</button><button id="imp">استيراد (يضيف إلى الموجود)</button></div>
+<div class="m" id="msg"></div>
+</details>
+</div>
+
+<script>
+var K="kunnasha-v1",items=[],edit=null,flt="";
+function load(){try{var r=localStorage.getItem(K);if(r)items=JSON.parse(r)||[]}catch(e){items=[]}}
+function persist(){try{localStorage.setItem(K,JSON.stringify(items))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function norm(s){return (s||"").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase()}
+function hl(s,q){var e=esc(s);if(!q)return e;var w=q.trim().split(/\s+/)[0];if(!w)return e;
+ var re=new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi");return e.replace(re,"<mark>$1</mark>")}
+function render(){
+ var q=$("q").value.trim(),nq=norm(q),tops={};
+ items.forEach(function(x){if(x.top)tops[x.top]=(tops[x.top]||0)+1});
+ var h='<button class="chip'+(flt?'':' on')+'" data-t="">الكل ('+items.length+')</button>';
+ Object.keys(tops).forEach(function(k){h+='<button class="chip'+(flt===k?' on':'')+'" data-t="'+esc(k)+'">'+esc(k)+' ('+tops[k]+')</button>'});
+ $("chips").innerHTML=h;
+ var res=items.filter(function(x){
+  if(flt&&x.top!==flt)return false;
+  if(!nq)return true;
+  return norm(x.t+" "+x.top+" "+x.src).indexOf(nq)>-1}).slice().reverse();
+ $("count").textContent=res.length+" فائدة";
+ var o="";
+ res.forEach(function(x){
+  o+='<div class="f"><p>'+hl(x.t,q)+'</p><div class="m">'+(x.top?'الموضوع: '+esc(x.top):'')+(x.top&&x.src?' · ':'')+(x.src?'المصدر: '+esc(x.src):'')+'</div>'+
+  '<div class="a"><button data-e="'+x.id+'">تعديل</button><button data-d="'+x.id+'">حذف</button></div></div>'});
+ $("list").innerHTML=o||'<p class="m">لا توجد فوائد بعد.</p>';
+}
+$("save").onclick=function(){
+ var t=$("t").value.trim();if(!t)return;
+ var top=$("top").value.trim(),src=$("src").value.trim();
+ if(edit){items.forEach(function(x){if(x.id===edit){x.t=t;x.top=top;x.src=src}})}
+ else items.push({id:Date.now()+""+Math.floor(Math.random()*1000),t:t,top:top,src:src});
+ persist();clearForm();render()};
+function clearForm(){edit=null;$("t").value="";$("top").value="";$("src").value="";$("cancel").hidden=true;$("save").textContent="حفظ الفائدة"}
+$("cancel").onclick=clearForm;
+$("q").oninput=render;
+$("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;flt=b.getAttribute("data-t");render()};
+var delArm=null;
+$("list").onclick=function(e){
+ var b=e.target.closest("button");if(!b)return;
+ var d=b.getAttribute("data-d"),ed=b.getAttribute("data-e");
+ if(ed){var x=items.filter(function(i){return i.id===ed})[0];edit=ed;$("t").value=x.t;$("top").value=x.top;$("src").value=x.src;
+  $("cancel").hidden=false;$("save").textContent="حفظ التعديل";window.scrollTo(0,0)}
+ if(d){if(delArm===d){items=items.filter(function(i){return i.id!==d});persist();delArm=null;render()}
+  else{delArm=d;b.textContent="تأكيد الحذف";setTimeout(function(){if(delArm===d){delArm=null;b.textContent="حذف"}},3000)}}};
+$("exp").onclick=function(){$("bk").value=JSON.stringify(items);$("msg").textContent="تم تجهيز النسخة."};
+$("cp").onclick=function(){var b=$("bk");b.select();try{navigator.clipboard.writeText(b.value);$("msg").textContent="تم النسخ."}catch(e){$("msg").textContent="حدد النص وانسخه يدويًا."}};
+$("imp").onclick=function(){
+ try{var a=JSON.parse($("bk").value),n=0,ids={};items.forEach(function(x){ids[x.id]=1});
+  a.forEach(function(x){if(x&&x.t&&!ids[x.id]){items.push({id:x.id||Date.now()+""+n,t:x.t,top:x.top||"",src:x.src||""});n++}});
+  persist();render();$("msg").textContent="تم استيراد "+n+" فائدة."}catch(e){$("msg").textContent="النص غير صالح."}};
+load();render();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
